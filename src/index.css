@@ -1,0 +1,221 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/* Theme tokens — "neon RPG" dark palette                              */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-bg: #0a0e1a;
+  --color-bg-soft: #0e1424;
+  --color-surface: #131a2e;
+  --color-surface-2: #1b2440;
+  --color-border: #283354;
+  --color-line: #1f294708;
+
+  --color-text: #e8edff;
+  --color-muted: #94a0c4;
+  --color-faint: #5f6b91;
+
+  --color-accent: #7c5cff; /* primary — arcane purple */
+  --color-accent-soft: #a48dff;
+  --color-accent-2: #00e5cf; /* secondary — teal */
+  --color-xp: #ffd23f; /* gold — experience */
+  --color-streak: #ff6b35; /* flame — streak */
+  --color-success: #34d399;
+  --color-danger: #f0506e;
+
+  --color-bronze: #cd7f32;
+  --color-silver: #c0c8e0;
+  --color-gold: #ffd23f;
+
+  --font-display:
+    'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-xl2: 1.25rem;
+
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --animate-float: float 4s ease-in-out infinite;
+  --animate-pop: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-pulse-glow: pulseGlow 2s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes pulseGlow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(124 92 255 / 0.45);
+    }
+    50% {
+      box-shadow: 0 0 22px 4px rgb(124 92 255 / 0.25);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background:
+      radial-gradient(1200px 800px at 15% -10%, rgb(124 92 255 / 0.12), transparent 60%),
+      radial-gradient(900px 700px at 95% 0%, rgb(0 229 207 / 0.08), transparent 55%),
+      var(--color-bg);
+    background-attachment: fixed;
+    color: var(--color-text);
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+  * {
+    -webkit-touch-callout: none;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Hide number input spinners — we use steppers instead */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Component-ish utilities                                             */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .card {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.01));
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl2);
+    backdrop-filter: blur(8px);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.875rem;
+    font-weight: 600;
+    transition:
+      transform 0.12s ease,
+      filter 0.12s ease,
+      background 0.12s ease;
+    user-select: none;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--color-accent), #5b3df0);
+    color: white;
+    box-shadow: 0 8px 24px -8px rgb(124 92 255 / 0.7);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+  }
+  .btn-ghost {
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .btn-ghost:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .input {
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    color: var(--color-text);
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgb(124 92 255 / 0.18);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+    background: rgb(255 255 255 / 0.03);
+  }
+
+  .text-glow {
+    text-shadow: 0 0 18px currentColor;
+  }
+}
+
+/* Safe-area helpers for installed PWA on notched phones */
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+/* Thin custom scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 999px;
+}
