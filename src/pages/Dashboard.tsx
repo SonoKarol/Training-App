@@ -1,11 +1,22 @@
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { useExercisesById, useProfile, useQuests, useRoutines, useSessions } from '../db/hooks'
+import {
+  useExercisesById,
+  useMealLog,
+  useMealPlans,
+  useNutritionProfile,
+  useNutritionQuests,
+  useProfile,
+  useQuests,
+  useRoutines,
+  useSessions,
+} from '../db/hooks'
 import { useWorkoutStore } from '../store/useWorkoutStore'
 import { XpBar } from '../components/XpBar'
 import { StreakBadge } from '../components/StreakBadge'
 import { QuestCard } from '../components/QuestCard'
-import { IconBolt, IconChevronRight, IconDumbbell, IconPlay, IconTrophy } from '../components/icons'
+import { MacroRings } from '../components/MacroRings'
+import { IconApple, IconBolt, IconChevronRight, IconDumbbell, IconPlay, IconTrophy } from '../components/icons'
 import { isoWeekKey, parseKey } from '../lib/date'
 import { formatVolume } from '../lib/format'
 import type { Routine } from '../types'
@@ -28,10 +39,26 @@ export function Dashboard() {
   const startEmpty = useWorkoutStore((s) => s.startEmpty)
   const active = useWorkoutStore((s) => s.active)
 
+  const nutritionProfile = useNutritionProfile()
+  const mealLog = useMealLog()
+  const mealPlans = useMealPlans()
+  const nutritionQuests = useNutritionQuests()
+
   if (!profile) return null
 
   const daily = (quests ?? []).filter((q) => q.type === 'daily')
   const weekly = (quests ?? []).filter((q) => q.type === 'weekly')
+
+  const activePlan = (mealPlans ?? []).find((p) => p.id === nutritionProfile?.activePlanId)
+  const nTargets = mealLog
+    ? { kcal: mealLog.targetKcal, protein: mealLog.targetProtein, carbs: mealLog.targetCarbs, fat: mealLog.targetFat }
+    : {
+        kcal: activePlan?.kcal ?? 0,
+        protein: activePlan?.protein ?? 0,
+        carbs: activePlan?.carbs ?? 0,
+        fat: activePlan?.fat ?? 0,
+      }
+  const nutriDaily = (nutritionQuests ?? []).filter((q) => q.type === 'daily')
   const week = isoWeekKey()
   const workoutsThisWeek = profile.workoutDays.filter((d) => isoWeekKey(parseKey(d)) === week).length
 
@@ -168,6 +195,58 @@ export function Dashboard() {
             Crea la tua prima scheda
           </button>
         )}
+      </section>
+
+      {/* Nutrition */}
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <SectionTitle title="Alimentazione" icon="🥗" noMargin />
+          <button onClick={() => navigate('/meal-plans')} className="flex items-center gap-0.5 text-xs font-semibold text-accent">
+            Piani <IconChevronRight width={14} height={14} />
+          </button>
+        </div>
+
+        <button onClick={() => navigate('/diary')} className="card w-full p-4 text-left active:scale-[0.99]">
+          <MacroRings
+            compact
+            kcal={mealLog?.totalKcal ?? 0}
+            protein={mealLog?.totalProtein ?? 0}
+            carbs={mealLog?.totalCarbs ?? 0}
+            fat={mealLog?.totalFat ?? 0}
+            targetKcal={nTargets.kcal}
+            targetProtein={nTargets.protein}
+            targetCarbs={nTargets.carbs}
+            targetFat={nTargets.fat}
+          />
+        </button>
+
+        {nutritionProfile && (
+          <div className="mt-3 grid grid-cols-[1fr_auto] items-center gap-3">
+            <div className="card p-3.5">
+              <XpBar totalXp={nutritionProfile.totalXp} size="sm" />
+            </div>
+            <StreakBadge
+              compact
+              profile={{
+                currentStreak: nutritionProfile.currentStreak,
+                lastWorkoutDate: nutritionProfile.lastTargetDate,
+                streakFreezes: nutritionProfile.streakFreezes,
+              }}
+            />
+          </div>
+        )}
+
+        {nutriDaily.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {nutriDaily.map((q) => (
+              <QuestCard key={q.id} quest={q} />
+            ))}
+          </div>
+        )}
+
+        <button onClick={() => navigate('/diary')} className="btn btn-ghost mt-3 w-full gap-2 py-3 text-sm">
+          <IconApple width={16} height={16} /> Apri diario
+        </button>
       </section>
 
       <div className="pb-2 text-center text-[11px] text-faint">

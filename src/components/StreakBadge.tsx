@@ -4,7 +4,9 @@ import { todayKey } from '../lib/date'
 import type { Profile } from '../types'
 import { IconFlame } from './icons'
 
-export function StreakBadge({ profile, compact = false }: { profile: Profile; compact?: boolean }) {
+type StreakProfile = Pick<Profile, 'currentStreak' | 'lastWorkoutDate' | 'streakFreezes'>
+
+export function StreakBadge({ profile, compact = false }: { profile: StreakProfile; compact?: boolean }) {
   const s = streakStatus(profile, todayKey())
   const active = s.current > 0
   const color = active ? 'var(--color-streak)' : 'var(--color-faint)'

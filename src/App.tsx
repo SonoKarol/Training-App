@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ensureQuests, initDb } from './db/bootstrap'
+import { ensureNutritionQuests, ensureQuests, initDb } from './db/bootstrap'
 import { Layout } from './components/Layout'
 import { LevelUpModal } from './components/fx/LevelUpModal'
 import { ToastHost } from './components/fx/ToastHost'
@@ -14,6 +14,9 @@ const SessionPlayer = lazy(() => import('./pages/SessionPlayer').then((m) => ({ 
 const History = lazy(() => import('./pages/History').then((m) => ({ default: m.History })))
 const Achievements = lazy(() => import('./pages/Achievements').then((m) => ({ default: m.Achievements })))
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })))
+const Diary = lazy(() => import('./pages/Diary').then((m) => ({ default: m.Diary })))
+const MealPlans = lazy(() => import('./pages/MealPlans').then((m) => ({ default: m.MealPlans })))
+const MealPlanEditor = lazy(() => import('./pages/MealPlanEditor').then((m) => ({ default: m.MealPlanEditor })))
 
 function BootSplash() {
   return (
@@ -40,7 +43,10 @@ export function App() {
     initDb().then(() => alive && setReady(true))
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void ensureQuests()
+      if (document.visibilityState === 'visible') {
+        void ensureQuests()
+        void ensureNutritionQuests()
+      }
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
@@ -61,9 +67,13 @@ export function App() {
             <Route path="/history" element={<History />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/diary" element={<Diary />} />
+            <Route path="/meal-plans" element={<MealPlans />} />
           </Route>
           <Route path="/routines/new" element={<RoutineEditor />} />
           <Route path="/routines/:id/edit" element={<RoutineEditor />} />
+          <Route path="/meal-plans/new" element={<MealPlanEditor />} />
+          <Route path="/meal-plans/:id/edit" element={<MealPlanEditor />} />
           <Route path="/session" element={<SessionPlayer />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

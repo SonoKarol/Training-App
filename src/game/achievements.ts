@@ -1,5 +1,37 @@
 import type { AchievementDef } from '../types'
 
+/** A rule = an achievement definition plus the predicate that unlocks it. */
+export type Rule<C> = AchievementDef & { condition: (c: C) => boolean }
+
+export function toDef(r: AchievementDef): AchievementDef {
+  return {
+    id: r.id,
+    title: r.title,
+    description: r.description,
+    icon: r.icon,
+    category: r.category,
+    tier: r.tier,
+    xpReward: r.xpReward,
+  }
+}
+
+/**
+ * Generic rule evaluator shared by the workout and nutrition modules: returns
+ * the definitions whose condition is now met and that aren't already unlocked.
+ */
+export function evaluateRules<C>(
+  rules: ReadonlyArray<Rule<C>>,
+  ctx: C,
+  unlockedIds: ReadonlySet<string>,
+): AchievementDef[] {
+  const result: AchievementDef[] = []
+  for (const rule of rules) {
+    if (unlockedIds.has(rule.id)) continue
+    if (rule.condition(ctx)) result.push(toDef(rule))
+  }
+  return result
+}
+
 /** Everything the achievement rules can look at after a session is finished. */
 export interface AchievementContext {
   totalWorkouts: number
@@ -15,11 +47,7 @@ export interface AchievementContext {
   startHour: number // local hour the session started (0–23)
 }
 
-interface Rule extends AchievementDef {
-  condition: (c: AchievementContext) => boolean
-}
-
-const RULES: Rule[] = [
+const RULES: Rule<AchievementContext>[] = [
   // ── Milestones ──────────────────────────────────────────────────────────
   {
     id: 'first-workout',
@@ -241,18 +269,6 @@ const RULES: Rule[] = [
   },
 ]
 
-function toDef(r: Rule): AchievementDef {
-  return {
-    id: r.id,
-    title: r.title,
-    description: r.description,
-    icon: r.icon,
-    category: r.category,
-    tier: r.tier,
-    xpReward: r.xpReward,
-  }
-}
-
 export const ACHIEVEMENTS: AchievementDef[] = RULES.map(toDef)
 
 export const ACHIEVEMENTS_BY_ID: Record<string, AchievementDef> = Object.fromEntries(
@@ -264,12 +280,5 @@ export const ACHIEVEMENTS_BY_ID: Record<string, AchievementDef> = Object.fromEnt
  * (condition met AND not already unlocked).
  */
 export function evaluateAchievements(ctx: AchievementContext, unlockedIds: ReadonlySet<string>): AchievementDef[] {
-  const result: AchievementDef[] = []
-  for (const rule of RULES) {
-    if (unlockedIds.has(rule.id)) continue
-    if (rule.condition(ctx)) {
-      result.push(toDef(rule))
-    }
-  }
-  return result
+  return evaluateRules(RULES, ctx, unlockedIds)
 }

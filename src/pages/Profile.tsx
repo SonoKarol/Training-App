@@ -141,7 +141,7 @@ export function Profile() {
       <ConfirmDialog
         open={resetOpen}
         title="Azzerare tutti i dati?"
-        message="Profilo, schede, storico e progressi verranno eliminati definitivamente. Considera prima un backup."
+        message="Profilo, schede, diario alimentare e tutti i progressi verranno eliminati definitivamente. Considera prima un backup."
         confirmLabel="Azzera tutto"
         danger
         onCancel={() => setResetOpen(false)}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useAchievements } from '../db/hooks'
+import { useAchievements, useNutritionAchievements } from '../db/hooks'
 import { PageHeader } from '../components/PageHeader'
 import { formatDateShort } from '../lib/date'
 import type { AchievementCategory, AchievementView, Tier } from '../types'
@@ -11,19 +11,32 @@ const TIER_COLOR: Record<Tier, string> = {
   gold: 'var(--color-gold)',
 }
 
-const FILTERS: { key: AchievementCategory | 'all'; label: string }[] = [
-  { key: 'all', label: 'Tutti' },
-  { key: 'milestone', label: 'Traguardi' },
-  { key: 'streak', label: 'Streak' },
-  { key: 'strength', label: 'Forza' },
-  { key: 'volume', label: 'Volume' },
-  { key: 'special', label: 'Speciali' },
-]
+type Mode = 'workout' | 'nutrition'
+
+const FILTERS: Record<Mode, { key: AchievementCategory | 'all'; label: string }[]> = {
+  workout: [
+    { key: 'all', label: 'Tutti' },
+    { key: 'milestone', label: 'Traguardi' },
+    { key: 'streak', label: 'Streak' },
+    { key: 'strength', label: 'Forza' },
+    { key: 'volume', label: 'Volume' },
+    { key: 'special', label: 'Speciali' },
+  ],
+  nutrition: [
+    { key: 'all', label: 'Tutti' },
+    { key: 'milestone', label: 'Traguardi' },
+    { key: 'streak', label: 'Streak' },
+    { key: 'special', label: 'Speciali' },
+  ],
+}
 
 export function Achievements() {
-  const all = useAchievements()
+  const workout = useAchievements()
+  const nutrition = useNutritionAchievements()
+  const [mode, setMode] = useState<Mode>('workout')
   const [filter, setFilter] = useState<AchievementCategory | 'all'>('all')
 
+  const all = mode === 'workout' ? workout : nutrition
   const unlocked = (all ?? []).filter((a) => a.unlockedAt !== null).length
   const total = all?.length ?? 0
 
@@ -33,9 +46,29 @@ export function Achievements() {
     return [...filtered].sort((a, b) => Number(b.unlockedAt !== null) - Number(a.unlockedAt !== null))
   }, [all, filter])
 
+  const switchMode = (m: Mode) => {
+    setMode(m)
+    setFilter('all')
+  }
+
   return (
     <div>
       <PageHeader title="Achievement" subtitle={`${unlocked} / ${total} sbloccati`} />
+
+      {/* Workout / Diet toggle */}
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-white/4 p-1">
+        {(['workout', 'nutrition'] as Mode[]).map((m) => (
+          <button
+            key={m}
+            onClick={() => switchMode(m)}
+            className={`rounded-xl py-2 text-sm font-semibold transition-colors ${
+              mode === m ? 'bg-accent/20 text-accent' : 'text-muted'
+            }`}
+          >
+            {m === 'workout' ? '🏋️ Allenamento' : '🥗 Dieta'}
+          </button>
+        ))}
+      </div>
 
       <div className="mb-3 h-2.5 w-full overflow-hidden rounded-full bg-white/8">
         <div
@@ -45,7 +78,7 @@ export function Achievements() {
       </div>
 
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {FILTERS.map((f) => (
+        {FILTERS[mode].map((f) => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}

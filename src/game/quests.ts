@@ -1,7 +1,7 @@
 import type { Quest, QuestMetric, QuestType, SessionEntry } from '../types'
 
 // ── Deterministic RNG so a given day/week always produces the same quests ─────
-function hashString(s: string): number {
+export function hashString(s: string): number {
   let h = 2166136261 >>> 0
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i)
@@ -10,7 +10,7 @@ function hashString(s: string): number {
   return h >>> 0
 }
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a |= 0
@@ -21,7 +21,7 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-function pickN<T>(items: readonly T[], n: number, rng: () => number): T[] {
+export function pickN<T>(items: readonly T[], n: number, rng: () => number): T[] {
   const pool = [...items]
   const out: T[] = []
   while (out.length < n && pool.length > 0) {
@@ -31,7 +31,7 @@ function pickN<T>(items: readonly T[], n: number, rng: () => number): T[] {
   return out
 }
 
-interface QuestTemplate {
+export interface QuestTemplate {
   key: string
   title: string
   description: string
@@ -58,7 +58,7 @@ const WEEKLY_TEMPLATES: QuestTemplate[] = [
   { key: 'w-duration', title: 'Tempo in Palestra', description: 'Accumula 2 ore di allenamento.', icon: '⌛', metric: 'duration', goal: 7200, rewardXp: 240 },
 ]
 
-function buildQuest(t: QuestTemplate, type: QuestType, periodKey: string, now: number): Quest {
+export function buildQuest(t: QuestTemplate, type: QuestType, periodKey: string, now: number): Quest {
   return {
     id: `${type}:${periodKey}:${t.key}`,
     type,
@@ -75,14 +75,28 @@ function buildQuest(t: QuestTemplate, type: QuestType, periodKey: string, now: n
   }
 }
 
+/**
+ * Deterministically pick `count` quests for a period. The `seed` namespaces the
+ * RNG so two modules sharing a periodKey still get independent selections.
+ */
+export function generateQuests(
+  templates: readonly QuestTemplate[],
+  type: QuestType,
+  periodKey: string,
+  count: number,
+  seed: string,
+  now: number,
+): Quest[] {
+  const rng = mulberry32(hashString(seed))
+  return pickN(templates, count, rng).map((t) => buildQuest(t, type, periodKey, now))
+}
+
 export function generateDailyQuests(dayKey: string, now: number = Date.now()): Quest[] {
-  const rng = mulberry32(hashString('daily:' + dayKey))
-  return pickN(DAILY_TEMPLATES, 3, rng).map((t) => buildQuest(t, 'daily', dayKey, now))
+  return generateQuests(DAILY_TEMPLATES, 'daily', dayKey, 3, 'daily:' + dayKey, now)
 }
 
 export function generateWeeklyQuests(weekKey: string, now: number = Date.now()): Quest[] {
-  const rng = mulberry32(hashString('weekly:' + weekKey))
-  return pickN(WEEKLY_TEMPLATES, 2, rng).map((t) => buildQuest(t, 'weekly', weekKey, now))
+  return generateQuests(WEEKLY_TEMPLATES, 'weekly', weekKey, 2, 'weekly:' + weekKey, now)
 }
 
 // ── Per-session contribution ─────────────────────────────────────────────────
@@ -122,15 +136,19 @@ export function sessionStats(entries: SessionEntry[], durationSec: number): Sess
   }
 }
 
-function contribution(metric: QuestMetric, stats: SessionStats): number {
+function contribution(metric: QuestMetric, stats: Partial<Record<QuestMetric, number>>): number {
   return stats[metric] ?? 0
 }
 
 /**
- * Apply a session's stats to a quest. Returns a new quest object and whether it
+ * Apply a period's stats to a quest. Returns a new quest object and whether it
  * transitioned to completed *in this call* (to fire the reward exactly once).
+ * Works for any module: pass a stats record keyed by the quest's metric.
  */
-export function advanceQuest(quest: Quest, stats: SessionStats): { quest: Quest; justCompleted: boolean } {
+export function advanceQuest(
+  quest: Quest,
+  stats: Partial<Record<QuestMetric, number>>,
+): { quest: Quest; justCompleted: boolean } {
   if (quest.completed) return { quest, justCompleted: false }
   const progress = Math.min(quest.goal, quest.progress + contribution(quest.metric, stats))
   const completed = progress >= quest.goal

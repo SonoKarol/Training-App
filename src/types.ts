@@ -138,7 +138,24 @@ export interface AchievementView extends AchievementDef {
 }
 
 export type QuestType = 'daily' | 'weekly'
-export type QuestMetric = 'sessions' | 'sets' | 'volume' | 'reps' | 'exercises' | 'duration'
+export type QuestMetric =
+  // ── workout metrics ──
+  | 'sessions'
+  | 'sets'
+  | 'volume'
+  | 'reps'
+  | 'exercises'
+  | 'duration'
+  // ── nutrition metrics (see game/nutrition.ts) ──
+  | 'logDay' // a day was closed with at least one item
+  | 'targetDay' // a closed day that met the targets
+  | 'kcalDay' // a closed day within the kcal band
+  | 'proteinDay' // a closed day that hit the protein target
+  | 'carbDay'
+  | 'fatDay'
+  | 'items' // foods logged that day
+  | 'meals' // distinct meal slots used that day
+  | 'protein' // grams of protein eaten that day
 
 export interface Quest {
   id: string
@@ -221,4 +238,155 @@ export interface SessionDraft {
   routineName: string
   startedAt: number
   entries: DraftEntry[]
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Nutrition module — a second world with its own data and gamification, built
+// to mirror the workout domain above (Food ≈ Exercise, MealPlan ≈ Routine,
+// MealLog ≈ Session, NutritionProfile ≈ Profile).
+// ════════════════════════════════════════════════════════════════════════════
+
+export type FoodCategory =
+  | 'Proteici'
+  | 'Carboidrati'
+  | 'Verdura'
+  | 'Frutta'
+  | 'Latticini'
+  | 'Grassi'
+  | 'Bevande'
+  | 'Dolci'
+  | 'Altro'
+
+export const FOOD_CATEGORIES: FoodCategory[] = [
+  'Proteici',
+  'Carboidrati',
+  'Verdura',
+  'Frutta',
+  'Latticini',
+  'Grassi',
+  'Bevande',
+  'Dolci',
+  'Altro',
+]
+
+export type MealType = 'colazione' | 'pranzo' | 'cena' | 'spuntino'
+
+export const MEAL_TYPES: MealType[] = ['colazione', 'pranzo', 'cena', 'spuntino']
+
+export const MEAL_LABELS: Record<MealType, string> = {
+  colazione: 'Colazione',
+  pranzo: 'Pranzo',
+  cena: 'Cena',
+  spuntino: 'Spuntino',
+}
+
+/** A food, with macros expressed per 100 g (the universal reference). */
+export interface Food {
+  id: string
+  name: string
+  category: FoodCategory
+  kcal: number // per 100 g
+  protein: number // g per 100 g
+  carbs: number // g per 100 g
+  fat: number // g per 100 g
+  isCustom?: boolean
+}
+
+/** Reusable daily macro targets — the nutrition analogue of a Routine. */
+export interface MealPlan {
+  id: string
+  name: string
+  description?: string
+  color?: string
+  kcal: number // daily target
+  protein: number // g
+  carbs: number // g
+  fat: number // g
+  createdAt: number
+  updatedAt: number
+}
+
+/**
+ * One food eaten on a given day. Stores grams plus a per-100 g macro snapshot,
+ * so the diary survives later edits/deletions of the underlying Food.
+ */
+export interface LoggedItem {
+  foodId: string
+  foodName: string // snapshot
+  category: FoodCategory
+  meal: MealType
+  grams: number
+  kcal: number // per 100 g snapshot
+  protein: number
+  carbs: number
+  fat: number
+}
+
+/** A finalized day of eating — the nutrition analogue of a Session. */
+export interface MealLog {
+  id: string // === `date`, one diary per calendar day
+  date: string // 'YYYY-MM-DD' locale
+  planId: string | null
+  planName: string
+  targetKcal: number // targets snapshot, so history shows adherence as it was
+  targetProtein: number
+  targetCarbs: number
+  targetFat: number
+  totalKcal: number
+  totalProtein: number
+  totalCarbs: number
+  totalFat: number
+  inTarget: boolean
+  items: LoggedItem[]
+  xpEarned: number
+  closedAt: number
+}
+
+/** Singleton row (`id === 'nutrition'`). Progression kept SEPARATE from Profile. */
+export interface NutritionProfile {
+  id: 'nutrition'
+  level: number
+  totalXp: number
+  currentStreak: number // consecutive in-target days
+  longestStreak: number
+  lastTargetDate: string | null // last in-target day 'YYYY-MM-DD'
+  streakFreezes: number
+  loggedDays: string[] // 'YYYY-MM-DD' unici e ordinati (per heatmap)
+  totalDaysLogged: number
+  totalDaysInTarget: number
+  activePlanId: string | null // plan whose targets drive the diary
+  createdAt: number
+}
+
+// ── Events produced by closing a day (drive the celebrations) ────────────────
+
+export interface NutritionResult {
+  log: MealLog
+  alreadyLogged: boolean // the day had already been closed → no new rewards
+  baseXp: number
+  bonusXp: number
+  xpEarned: number
+  fromLevel: number
+  toLevel: number
+  leveledUp: boolean
+  newAchievements: AchievementDef[]
+  completedQuests: Quest[]
+  inTarget: boolean
+  perfectDay: boolean // all four macros within band
+  streak: number
+  streakIncreased: boolean
+  freezeEarned: boolean
+}
+
+// ── In-progress (draft) diary held by the diary store ────────────────────────
+
+export interface DiaryDraft {
+  date: string // the day being logged
+  planId: string | null
+  planName: string
+  targetKcal: number
+  targetProtein: number
+  targetCarbs: number
+  targetFat: number
+  items: LoggedItem[]
 }
