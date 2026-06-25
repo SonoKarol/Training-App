@@ -1,0 +1,39 @@
+{
+  "projectId": "03c80306-e822-430e-a9de-d9d71277cb24",
+  "shape": "package",
+  "pkg": "train",
+  "globalName": "TrainUI",
+  "buildCmd": "node .design-sync/build-css.mjs",
+  "cssEntry": ".design-sync/compiled.css",
+  "readmeHeader": ".design-sync/conventions.md",
+  "componentSrcMap": {
+    "XpBar": "src/components/XpBar.tsx",
+    "ProgressRing": "src/components/ProgressRing.tsx",
+    "StreakBadge": "src/components/StreakBadge.tsx",
+    "QuestCard": "src/components/QuestCard.tsx",
+    "MacroRings": "src/components/MacroRings.tsx",
+    "Stepper": "src/components/Stepper.tsx",
+    "RestTimer": "src/components/RestTimer.tsx",
+    "EmptyState": "src/components/EmptyState.tsx",
+    "PageHeader": "src/components/PageHeader.tsx",
+    "ConfirmDialog": "src/components/ConfirmDialog.tsx",
+    "Sheet": "src/components/Sheet.tsx",
+    "Layout": "src/components/Layout.tsx",
+    "ExercisePicker": "src/components/ExercisePicker.tsx",
+    "FoodPicker": "src/components/FoodPicker.tsx",
+    "LevelUpModal": "src/components/fx/LevelUpModal.tsx",
+    "ToastHost": "src/components/fx/ToastHost.tsx"
+  },
+  "provider": { "component": "PreviewMotion" },
+  "runtimeFontPrefixes": ["Space Grotesk"],
+  "overrides": {
+    "ProgressRing": { "cardMode": "column" },
+    "ConfirmDialog": { "cardMode": "single", "viewport": "420x600" },
+    "Sheet": { "cardMode": "single", "viewport": "460x680" },
+    "LevelUpModal": { "cardMode": "single", "viewport": "440x660" },
+    "ToastHost": { "cardMode": "single", "viewport": "420x420" },
+    "ExercisePicker": { "cardMode": "single", "viewport": "460x680" },
+    "FoodPicker": { "cardMode": "single", "viewport": "460x680" },
+    "Layout": { "cardMode": "single", "viewport": "400x720" }
+  }
+}
